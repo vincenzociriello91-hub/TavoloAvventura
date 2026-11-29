@@ -352,6 +352,18 @@ let ok = 0, ko = 0; const v = (c, n) => { c ? ok++ : ko++; console.log(c ? 'OK  
     await new Promise(r => setTimeout(r, 2500)); const p = (await Mappa.controllo()).filter(x => /copert|copre/.test(x)); Mappa.aggiornaSegnalini(S.st.segnalini); return p.join(' | ');
   });
   v(!coperti, `figure una sopra l'altra con il nome leggibile${coperti ? ': ' + coperti : ''}`);
+  // quattro figure in colonna sul bordo della mappa (partita bot del 29/11/2026: il nome di Aldo copriva la faccia di Dora)
+  const colonna = await A.evaluate(async () => {
+    const l = S.st.luogo, sg = JSON.parse(JSON.stringify(S.st.segnalini)), occ = new Set(Object.values(sg).map(o => o.x + ',' + o.y)), libera = (x, y) => '.,=_'.includes(l.celle[y]?.[x] || '#') && !occ.has(x + ',' + y);
+    let c = null; for (let x = 0; x < l.w && !c; x++) for (let y = 0; y < l.h - 3 && !c; y++) if ([0, 1, 2, 3].every(k => libera(x, y + k))) c = { x, y };
+    if (!c) return 'manca il posto';
+    const nomi = ['Bruna Lunaverde', 'Aldo il Saldo', 'Ciro Mezzapinta', 'Dora la Pia'];
+    for (const id of Object.keys(sg)) if (sg[id].tipo === 'pg') delete sg[id];
+    nomi.forEach((n, k) => { sg['prova' + k] = { tipo: 'alleato', nome: n, x: c.x, y: c.y + k }; });
+    Mappa.aggiornaSegnalini(sg);
+    await new Promise(r => setTimeout(r, 2500)); const p = (await Mappa.controllo()).filter(x => /copert|copre/.test(x)); Mappa.aggiornaSegnalini(S.st.segnalini); return p.join(' | ');
+  });
+  v(!colonna, `quattro figure in colonna con i nomi che non coprono le facce${colonna ? ': ' + colonna : ''}`);
   await A.screenshot({ path: OUT + '/viadotto.png' }).catch(() => {});
   // la vignetta degli avvisi non deve coprire il contenuto (nome del luogo, mappa) né essere enorme, e un fallimento è rosso
   await A.click('#nav button[data-v="vMappa"]').catch(() => {});

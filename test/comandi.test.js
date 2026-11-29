@@ -89,6 +89,10 @@ const vuoto = { equip: [] }; v(Regole.consumaMunizione(vuoto, 'Balestra leggera'
 const mg = Regole.ricalcola(Regole.nuovo('5e', { nome: 'Mira', razza: 'Umano', classe: 'Mago', carBase: { for: 8, des: 14, cos: 12, int: 15, sag: 12, car: 10 } }));
 Comandi.applica(mg, [{ op: 'slot', livello: 1 }]); Regole.ricalcola(mg);
 v(mg.slotLiberi[1] === 1, `slot liberi per il master: speso uno slot di 1° livello ne resta 1 (${JSON.stringify(mg.slotLiberi)})`);
+// armatura e velocità (giro delle schermate del 29/11/2026: il guerriero 3.5 in cotta di maglia risultava a 9 m)
+const velDi = (reg, razza, forza) => Regole.ricalcola(Regole.nuovo(reg, { nome: 'T', razza, classe: 'Guerriero', carBase: { for: forza, des: 10, cos: 14, int: 8, sag: 12, car: 10 } })).vel;
+v(velDi('3.5', 'Umano', 15) === 6 && velDi('3.5', 'Nano', 15) === 6 && velDi('3.5', 'Halfling', 15) === 4.5, `3.5: armatura media o pesante rallenta (umano 9→6, halfling 6→4,5), il nano no (${velDi('3.5', 'Umano', 15)}, ${velDi('3.5', 'Nano', 15)}, ${velDi('3.5', 'Halfling', 15)})`);
+v(velDi('5e', 'Umano', 15) === 9 && velDi('5e', 'Umano', 10) === 6 && velDi('5e', 'Nano', 8) === 7.5, `5e: cotta di maglia senza FOR 13 toglie 3 m, al nano no (${velDi('5e', 'Umano', 15)}, ${velDi('5e', 'Umano', 10)}, ${velDi('5e', 'Nano', 8)})`);
 // salita di livello guidata: incantesimi della tradizione giusta, talenti con spiegazione
 const sugM = Regole.suggerisciIncantesimi(mg).map(x => x.nome), chi = Regole.nuovo('5e', { nome: 'Ada', razza: 'Umano', classe: 'Chierico', carBase: { for: 8, des: 12, cos: 14, int: 10, sag: 15, car: 12 } });
 v(sugM.includes('Dardo incantato') && !sugM.includes('Cura ferite') && Regole.suggerisciIncantesimi(chi).some(x => x.nome === 'Cura ferite'), `incantesimi proposti alla salita: al mago arcani (${sugM.join(', ')}), al chierico divini`);
