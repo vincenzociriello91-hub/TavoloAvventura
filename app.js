@@ -1,6 +1,10 @@
 /* Tavolo d'Avventura — app principale: ingresso, stanza online, scheda, dadi, mappa, diario, voce, rapporti, aggiornamenti */
-const VERSION = '4.9.4';
+const VERSION = '4.9.5';
 const CHANGELOG = [
+  { v: '4.9.5', data: '29/11/2026', voci: [
+    'Mappa: con quattro personaggi in fila uno sotto l\'altro, il nome di uno finiva sulla faccia di quello sotto; ora il nome si sposta accanto alla figura',
+    'Regole: l\'armatura pesante rallenta come da manuale (3.5: armature medie e pesanti 9 → 6 m; 5e: cotta di maglia e simili senza la Forza richiesta −3 m; i nani non rallentano)'
+  ] },
   { v: '4.9.4', data: '28/11/2026', voci: [
     'Mappa: circa metà dei personaggi del master (per esempio l\'oste o la minatrice) compariva senza vestiti e senza capelli; ora hanno tutti abiti, capelli e colori'
   ] },

@@ -78,9 +78,9 @@ const ARMATURE = {
   'Corazza a scaglie': { ca5: 14, ca35: 4, dmax: 2, tipo: 'media', look: 'scaglie' },
   'Corazza di piastre': { ca5: 14, ca35: 5, dmax: 2, tipo: 'media', look: 'piastre' },
   'Mezza armatura': { ca5: 15, ca35: 7, dmax: 2, tipo: 'media', look: 'piastre' },
-  'Cotta di maglia': { ca5: 16, ca35: 5, dmax: 0, tipo: 'pesante', look: 'maglia' },
-  'Armatura a strisce': { ca5: 17, ca35: 6, dmax: 0, tipo: 'pesante', look: 'piastre' },
-  'Armatura completa': { ca5: 18, ca35: 8, dmax: 0, tipo: 'pesante', look: 'completa' }
+  'Cotta di maglia': { ca5: 16, ca35: 5, dmax: 0, tipo: 'pesante', look: 'maglia', for5: 13 },
+  'Armatura a strisce': { ca5: 17, ca35: 6, dmax: 0, tipo: 'pesante', look: 'piastre', for5: 15 },
+  'Armatura completa': { ca5: 18, ca35: 8, dmax: 0, tipo: 'pesante', look: 'completa', for5: 15 }
 };
 const SCUDI = { 'Scudo': 2, 'Scudo di legno': 2, 'Scudo grande': 2, 'Buckler': 1 };
 const ARMI = {
@@ -291,6 +291,11 @@ const Regole = {
     pg.car = this.carFinali(pg);
     pg.taglia = this.set(pg.regole).razze[pg.razza]?.taglia || 'media';
     pg.vel = (this.set(pg.regole).razze[pg.razza]?.vel || 9) + (pg.velCorpo || 0);
+    // armatura che rallenta (SRD): 3.5 media o pesante 9→6 m e 6→4,5 m; 5e pesante senza la Forza richiesta −3 m. Il nano non rallenta mai.
+    const arm = (pg.equip || []).filter(e => e.indossato).map(e => ARMATURE[e.nome]).find(Boolean);
+    if (arm && pg.razza !== 'Nano') {
+      if (pg.regole === '3.5' ? arm.tipo !== 'leggera' : pg.car.for < (arm.for5 || 0)) pg.vel -= pg.regole === '3.5' && pg.vel < 9 ? 1.5 : 3;
+    }
     pg.ca = this.ca(pg);
     pg.pf = Math.min(pg.pf, pg.pfMax);
     pg.slotUsati = pg.slotUsati || [];

@@ -837,8 +837,11 @@ const Mappa = (() => {
     for (const r of targhe) {
       const mia = r.id && figureFatte.find(f => f.id === r.id);
       if (!mia || !copreFaccia(r, t)) continue;
-      const su = { ...r, y: Math.max(0, mia.y + t * 0.3 - r.h) };
-      if (!copreFaccia(su, t) && !targhe.some(o => o !== r && sopra(su, o))) r.y = su.y;
+      // sopra la testa, poi accanto alla faccia (destra o sinistra): in una colonna di figure sopra c'è già il nome di quella prima
+      const maxX = (luogo?.w || 1e4) * t - r.w, dentro = x => Math.max(0, Math.min(x, maxX));
+      const posti = [{ x: r.x, y: Math.max(0, mia.y + t * 0.3 - r.h) }, { x: dentro(mia.x + t * 1.15), y: mia.y + t * 0.55 }, { x: dentro(mia.x + t * 0.35 - r.w), y: mia.y + t * 0.55 }];
+      const buono = posti.map(p => ({ ...r, ...p })).find(p => !copreFaccia(p, t) && !targhe.some(o => o !== r && sopra(p, o)));
+      if (buono) { r.x = buono.x; r.y = buono.y; }
     }
     for (const r of targhe) {
       ctx.font = r.font; ctx.fillStyle = r.nemico ? 'rgba(70,14,12,.85)' : 'rgba(20,17,15,.78)'; rr(ctx, r.x, r.y, r.w, r.h, gusti.pixel ? 0 : 4); ctx.fill();
