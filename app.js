@@ -1,6 +1,12 @@
 /* Tavolo d'Avventura — app principale: ingresso, stanza online, scheda, dadi, mappa, diario, voce, rapporti, aggiornamenti */
-const VERSION = '4.9.5';
+const VERSION = '4.9.6';
 const CHANGELOG = [
+  { v: '4.9.6', data: '30/11/2026', voci: [
+    'Mappa: un personaggio chiuso tra altri tre e il bordo aveva il nome sulla faccia di un compagno; ora il nome va nel posto più libero vicino a lui',
+    'Mappa: i nomi delle figure non coprono più i nomi delle stanze e degli edifici (per esempio «Sala comune» sulla TV)',
+    'Mappa: la scritta viola dello stato (avvelenato, prono...) non finisce più sotto il nome del personaggio',
+    'Scheda sul computer: «COMPETENZA» non va più a capo spezzata; il diario non mostra più i sottotitoli se lo apri mentre il master parla; le illustrazioni in arrivo non sono più un quadrato nero'
+  ] },
   { v: '4.9.5', data: '29/11/2026', voci: [
     'Mappa: con quattro personaggi in fila uno sotto l\'altro, il nome di uno finiva sulla faccia di quello sotto; ora il nome si sposta accanto alla figura',
     'Regole: l\'armatura pesante rallenta come da manuale (3.5: armature medie e pesanti 9 → 6 m; 5e: cotta di maglia e simili senza la Forza richiesta −3 m; i nani non rallentano)'

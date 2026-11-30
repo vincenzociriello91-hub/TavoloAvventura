@@ -53,6 +53,9 @@ let ok = 0, ko = 0; const v = (c, n) => { c ? ok++ : ko++; console.log(c ? 'OK  
   await B.waitForSelector('.pg-testa h2');
   const pgB = await B.evaluate(() => mioPg());
   v(pgB.nome === 'Brann Barbaferro' && pgB.car.for === 15 && pgB.car.cos === 16 && pgB.pfMax === 13 && pgB.ca === 18, `scheda calcolata: FOR ${pgB.car.for} COS ${pgB.car.cos} PF ${pgB.pfMax} CA ${pgB.ca}`);
+  // riquadri CA, iniziativa, velocità, competenza sul computer: nessuna parola spezzata a metà (giro delle schermate del 30/11/2026: «COMPETENZ / A»)
+  const spezzate = await B.evaluate(() => [...document.querySelectorAll('.statini .stat span')].filter(sp => { const c = document.createElement('canvas').getContext('2d'), st = getComputedStyle(sp); c.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`; return sp.textContent.split(/\s+/).some(w => c.measureText(w).width + (w.length - 1) * (parseFloat(st.letterSpacing) || 0) > sp.clientWidth + 0.5); }).map(sp => sp.textContent));
+  v(!spezzate.length, `scheda sul computer: scritte dei riquadri intere${spezzate.length ? ': ' + spezzate.join(', ') : ''}`);
   await A.waitForFunction(() => Object.values(S.st.pg).some(p => p.nome === 'Brann Barbaferro'), null, { timeout: 5000 });
   v(true, 'Vincenzo riceve la scheda di Marco');
 
@@ -364,6 +367,48 @@ let ok = 0, ko = 0; const v = (c, n) => { c ? ok++ : ko++; console.log(c ? 'OK  
     await new Promise(r => setTimeout(r, 2500)); const p = (await Mappa.controllo()).filter(x => /copert|copre/.test(x)); Mappa.aggiornaSegnalini(S.st.segnalini); return p.join(' | ');
   });
   v(!colonna, `quattro figure in colonna con i nomi che non coprono le facce${colonna ? ': ' + colonna : ''}`);
+  // figura chiusa da tre lati e dal bordo (partita bot del 30/11/2026: Bruna sopra, Ciro a destra, Dora sotto, il nome di Aldo copriva la faccia di Dora)
+  const chiusa = await A.evaluate(async () => {
+    const l = S.st.luogo, sg = JSON.parse(JSON.stringify(S.st.segnalini)), occ = new Set(Object.values(sg).map(o => o.x + ',' + o.y)), libera = (x, y) => '.,=_'.includes(l.celle[y]?.[x] || '#') && !occ.has(x + ',' + y);
+    const forma = [[0, 0], [0, 1], [1, 1], [0, 2]];
+    let c = null; for (let y = 0; y < l.h - 2 && !c; y++) if (forma.every(([dx, dy]) => libera(dx, y + dy))) c = { x: 0, y };
+    if (!c) return 'manca il posto';
+    const nomi = ['Bruna Lunaverde', 'Aldo il Saldo', 'Ciro Mezzapinta', 'Dora la Pia'];
+    for (const id of Object.keys(sg)) if (sg[id].tipo === 'pg') delete sg[id];
+    nomi.forEach((n, k) => { sg['prova' + k] = { tipo: 'alleato', nome: n, x: c.x + forma[k][0], y: c.y + forma[k][1] }; });
+    Mappa.aggiornaSegnalini(sg);
+    await new Promise(r => setTimeout(r, 2500)); const p = (await Mappa.controllo()).filter(x => /copert|copre/.test(x)); Mappa.aggiornaSegnalini(S.st.segnalini); return p.join(' | ');
+  });
+  // due personaggi affiancati, quello a destra avvelenato: il suo nome scende sotto quello del vicino e copriva la scritta viola dello stato (partita bot del 30/11/2026)
+  const stato = await A.evaluate(async () => {
+    const l = S.st.luogo, sg = JSON.parse(JSON.stringify(S.st.segnalini)), occ = new Set(Object.values(sg).map(o => o.x + ',' + o.y)), libera = (x, y) => '.,=_'.includes(l.celle[y]?.[x] || '#') && !occ.has(x + ',' + y);
+    const base = Object.values(S.st.pg).find(p => p.nome); if (!base) return 'manca una scheda';
+    let c = null; for (let y = 1; y < l.h - 2 && !c; y++) for (let x = 1; x < l.w - 2 && !c; x++) if (libera(x, y) && libera(x + 1, y)) c = { x, y };
+    if (!c) return 'manca il posto';
+    const salva = S.st.pg; S.st.pg = { ...salva, provaA: { ...base, nome: 'Aldo il Saldo', condizioni: [] }, provaC: { ...base, nome: 'Ciro Mezzapinta', condizioni: ['avvelenato'] } };
+    for (const id of Object.keys(sg)) if (sg[id].tipo === 'pg') delete sg[id];
+    sg.provaA = { tipo: 'pg', nome: 'Aldo il Saldo', x: c.x, y: c.y }; sg.provaC = { tipo: 'pg', nome: 'Ciro Mezzapinta', x: c.x + 1, y: c.y };
+    Mappa.aggiornaSegnalini(sg);
+    await new Promise(r => setTimeout(r, 2500)); const p = (await Mappa.controllo()).filter(x => /copert|copre/.test(x)); S.st.pg = salva; Mappa.aggiornaSegnalini(S.st.segnalini); return p.join(' | ');
+  });
+  v(!stato, `scritta dello stato (avvelenato) leggibile accanto a un altro personaggio${stato ? ': ' + stato : ''}`);
+  v(!chiusa, `figura chiusa tra tre figure e il bordo con il nome che non copre facce${chiusa ? ': ' + chiusa : ''}`);
+  // figura dentro una stanza proprio sotto il nome della stanza (TV del 30/11/2026: «Gerlinda» copriva «Sala comune»)
+  const primaLuogo = await A.evaluate(() => S.st.luogo.nome);
+  await A.evaluate(() => invia({ t: 'vai', nome: 'Taverna del Mulo Stanco' })); await A.waitForFunction(() => /Mulo Stanco/.test(S.st.luogo?.nome), null, { timeout: 10000 });
+  const scritta = await A.evaluate(async () => {
+    const l = S.st.luogo, cammina = (x, y) => '.,=_'.includes(l.celle[y]?.[x] || '#'), out = [];
+    for (const e of l.edifici.filter(e => e.nome)) {
+      for (let y = e.y - 1; y <= e.y; y++) for (let x = e.x; x < e.x + e.w; x++) {
+        if (!cammina(x, y)) continue;
+        Mappa.aggiornaSegnalini({ provaS: { tipo: 'png', nome: 'Gerlinda la sindaca', x, y } });
+        await new Promise(r => setTimeout(r, 300)); out.push(...(await Mappa.controllo()).filter(x => /scritta|copert|copre/.test(x)).map(p => `${x},${y} ${p}`));
+      }
+    }
+    Mappa.aggiornaSegnalini(S.st.segnalini); return out.join(' | ');
+  });
+  v(!scritta, `nome di una figura che non copre il nome della stanza${scritta ? ': ' + scritta : ''}`);
+  await A.evaluate(n => invia({ t: 'vai', nome: n }), primaLuogo); await A.waitForFunction(n => S.st.luogo?.nome === n, primaLuogo, { timeout: 10000 });
   await A.screenshot({ path: OUT + '/viadotto.png' }).catch(() => {});
   // la vignetta degli avvisi non deve coprire il contenuto (nome del luogo, mappa) né essere enorme, e un fallimento è rosso
   await A.click('#nav button[data-v="vMappa"]').catch(() => {});
@@ -730,8 +775,10 @@ let ok = 0, ko = 0; const v = (c, n) => { c ? ok++ : ko++; console.log(c ? 'OK  
   v(disp.p.tipo && disp.p.qualita && disp.bassa && /grafica bassa/.test(disp.info) && /schermo \d+×\d+/.test(disp.info) && disp.oled === 'rgb(0, 0, 0)', `il tavolo riconosce il dispositivo (${disp.p.tipo}, grafica ${disp.p.qualita}), la grafica bassa abbassa la nitidezza e il nero vero spegne lo sfondo`);
   const SO = await nuovaSolitaria('Prova sottotitoli'); const sott = await SO.evaluate(async () => { const vecchia = OPZ.sottotitoli; OPZ.sottotitoli = true; mostraVista('vMappa'); mostraSottotitoli('Una frase di prova per i sottotitoli del master, abbastanza lunga da andare a capo.', 3000); await new Promise(r => setTimeout(r, 150));
     const a = $('#sottotitoli').getBoundingClientRect(), b = $('#btnGiornoNotte').getBoundingClientRect(), r = { visti: !$('#sottotitoli').hidden, sopra: a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top };
-    mostraVista('vDiario'); mostraSottotitoli('La stessa frase è già scritta nel diario.', 3000); await new Promise(r => setTimeout(r, 150)); r.diario = !$('#sottotitoli').hidden; mostraSottotitoli('', 0); OPZ.sottotitoli = vecchia; mostraVista('vScheda'); return r; });
-  v(sott.visti && !sott.sopra && !sott.diario, `sottotitoli del master: non coprono il pulsante sole/luna e non ripetono sopra il diario il testo già scritto (${JSON.stringify(sott)})`);
+    mostraVista('vDiario'); mostraSottotitoli('La stessa frase è già scritta nel diario.', 3000); await new Promise(r => setTimeout(r, 150)); r.diario = !$('#sottotitoli').hidden;
+    mostraVista('vMappa'); mostraSottotitoli('Prima frase sulla mappa. Seconda frase quando si è già passati al diario.', 1200); await new Promise(r => setTimeout(r, 100)); mostraVista('vDiario'); r.cambio = !$('#sottotitoli').hidden; await new Promise(r => setTimeout(r, 800)); r.cambio = r.cambio || !$('#sottotitoli').hidden; /* giro del 30/11/2026: aperto il diario mentre il master parlava, le frasi dopo coprivano il diario */
+    mostraSottotitoli('', 0); OPZ.sottotitoli = vecchia; mostraVista('vScheda'); return r; });
+  v(sott.visti && !sott.sopra && !sott.diario && !sott.cambio, `sottotitoli del master: non coprono il pulsante sole/luna e non ripetono sopra il diario il testo già scritto, neanche aprendo il diario mentre il master parla (${JSON.stringify(sott)})`);
   const sc = await nuovo({ width: 412, height: 915 }); await sc.goto(link.split('?')[0] + '?azione=sfida'); await sc.waitForTimeout(800);
   v(await sc.evaluate(() => document.activeElement?.id === 'btnSfida' && !$('#ingresso').hidden), 'scorciatoia «Sfida della settimana»: si apre l\'ingresso con il tasto della sfida pronto');
   v(errori.length === 0, 'nessun errore JavaScript' + (errori.length ? ': ' + errori.slice(0, 5).join(' | ') : ''));

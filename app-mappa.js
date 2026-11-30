@@ -217,10 +217,11 @@ let timerSottotitoli = [];
 function mostraSottotitoli(testoS, durata) {
   timerSottotitoli.forEach(clearTimeout); timerSottotitoli = [];
   const el = $('#sottotitoli');
-  if (!testoS || OPZ.sottotitoli === false || (S.vista === 'vDiario' && !largo())) { el.hidden = true; return; } // nel diario il testo è già scritto: i sottotitoli lo coprirebbero
+  const nelDiario = () => S.vista === 'vDiario' && !largo(); // nel diario il testo è già scritto: i sottotitoli lo coprirebbero (anche se ci si passa mentre il master parla)
+  if (!testoS || OPZ.sottotitoli === false || nelDiario()) { el.hidden = true; return; }
   const frasi = testoS.match(/[^.!?…]+[.!?…]*["»”]?\s*/g)?.map(f => f.trim()).filter(Boolean) || [testoS];
   const tot = frasi.reduce((a, f) => a + f.length, 0); let t = 0;
-  frasi.forEach(f => { timerSottotitoli.push(setTimeout(() => { el.textContent = f; el.hidden = false; }, t)); t += durata * f.length / tot; });
+  frasi.forEach(f => { timerSottotitoli.push(setTimeout(() => { el.textContent = f; el.hidden = nelDiario(); }, t)); t += durata * f.length / tot; });
   timerSottotitoli.push(setTimeout(() => { el.hidden = true; }, t + 600));
 }
 Narratore.onFrase = mostraSottotitoli;
