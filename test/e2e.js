@@ -602,6 +602,15 @@ let ok = 0, ko = 0; const v = (c, n) => { c ? ok++ : ko++; console.log(c ? 'OK  
   await A.waitForFunction(() => mioPg().ritratto, null, { timeout: 20000 }).catch(() => {});
   const rit = await A.evaluate(async () => { renderScheda(); await new Promise(q => setTimeout(q, 800)); const im = document.querySelector('.ritratto.illustrato img'); return { id: mioPg().ritratto, img: !!im && im.naturalWidth > 0 }; });
   v(rit.id && rit.img, 'ritratto illustrato creato dalla scheda e mostrato al posto della figura (tocco per tornare alla figura)');
+  // disegno del mostro venuto bianco (nelle partite di prova è un'immagine finta 1×1): il lupo spariva, restavano basetta e barra (giro del 30/11/2026)
+  const lupo = await A.evaluate(async id => {
+    mostraVista('vMappa'); const l = S.st.luogo, sg = JSON.parse(JSON.stringify(S.st.segnalini)), occ = new Set(Object.values(sg).map(o => o.x + ',' + o.y));
+    let c = null; for (let y = 1; y < l.h - 1 && !c; y++) for (let x = 1; x < l.w - 1 && !c; x++) if ('.,=_'.includes(l.celle[y][x]) && !occ.has(x + ',' + y)) c = { x, y };
+    const prima = S.st.mostri; S.st.mostri = { ...(prima || {}), lupo: id }; sg.provaLupo = { tipo: 'nemico', nome: 'Lupo 1', x: c.x, y: c.y };
+    Mappa.aggiornaSegnalini(sg); await new Promise(r => setTimeout(r, 1500)); Mappa.disegna(); await new Promise(r => setTimeout(r, 500));
+    const p = (await Mappa.controllo()).filter(x => /senza figura/.test(x)); S.st.mostri = prima; Mappa.aggiornaSegnalini(S.st.segnalini); mostraVista('vScheda'); return p.join(' | ');
+  }, rit.id);
+  v(!lupo, `mostro con il disegno vuoto: resta il segnalino classico, non sparisce${lupo ? ': ' + lupo : ''}`);
   // 4.4: salita di livello guidata, diario del personaggio, viaggio, scheda stampabile, film, mostri inventati, accessibilità, il vostro mese
   const lvl = await A.evaluate(async () => {
     mostraVista('vScheda'); S.viewPg = S.io; const p0 = mioPg(), liv0 = p0.livello;
