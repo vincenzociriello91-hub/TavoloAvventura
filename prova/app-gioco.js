@@ -39,7 +39,7 @@ function renderDiario() {
   $('#diario').innerHTML = l.map(d => {
     if (d.tipo === 'narrazione') return `<li class="narrazione-ev">${Volti.faccia(d)}<span class="chi">${ora(d.t)} · ${esc(d.png || (d.chi === 'master' ? 'Master AI' : S.st.membri[d.chi]?.nome || 'Master'))}</span><p>${esc(d.testo)}</p>${tradotto(d.testo)}</li>`;
     if (d.tipo === 'riepilogo') return `<li class="illustrazione-ev">${Volti.faccia(d)}<span class="chi">${ora(d.t)} · Riepilogo della serata</span><p><button type="button" data-riepilogo="${d.riepilogo}">${esc(d.testo)}</button></p></li>`;
-    if (d.tipo === 'illustrazione' && d.img) return `<li class="illustrazione-ev">${Volti.faccia(d)}<span class="chi">${ora(d.t)} · Illustrazione</span><img src="${urlMedia('img', d.img)}" alt="${esc(d.testo)}" loading="lazy" data-img="${esc(d.img)}" onerror="this.remove()"><p>${esc(d.testo)}</p></li>`;
+    if (d.tipo === 'illustrazione' && d.img) return `<li class="illustrazione-ev">${Volti.faccia(d)}<span class="chi">${ora(d.t)} · Illustrazione</span><img src="${urlMedia('img', d.img)}" alt="${esc(d.testo)}" loading="lazy" data-img="${esc(d.img)}" onload="this.classList.add('pronta')" onerror="this.remove()"><p>${esc(d.testo)}</p></li>`;
     if (d.tipo === 'sussurro') return `<li class="sussurro-ev">${Volti.faccia({ tipo: 'chat', chi: d.chi })}<span class="chi">${ora(d.t)} · 🤫 solo per voi due</span> <span class="corpo-ev">${esc(d.testo)}</span></li>`;
     const cls = { scheda: 'scheda-ev', comando: 'comando' }[d.tipo] || d.tipo;
     const chi = d.tipo === 'chat' ? `<strong>${esc(S.st.membri[d.chi]?.nome || '?')}:</strong> ` : '';

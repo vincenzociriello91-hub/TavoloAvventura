@@ -324,6 +324,7 @@ function mostraVista(id) {
   S.vista = id;
   $$('.vista').forEach(v => v.classList.toggle('attiva', v.id === id));
   $$('#nav button').forEach(b => b.classList.toggle('attivo', b.dataset.v === id));
+  if (id === 'vDiario' && !largo()) $('#sottotitoli').hidden = true; // il diario ha già il testo del master
   if (id === 'vScheda') renderScheda();
   if (id === 'vMappa') Mappa.adatta();
   if (id === 'vAltro' && typeof infoDispositivo === 'function') infoDispositivo();

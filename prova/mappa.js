@@ -757,7 +757,8 @@ const Mappa = (() => {
         if (tettiLista.length) { const ch = document.createElement('canvas'); ch.width = c0.width; ch.height = c0.height; const ck = ch.getContext('2d'); ck.drawImage(c0, 0, 0); ck.globalCompositeOperation = 'destination-in'; ck.drawImage(m, 0, 0); tetti = ch; }
       }
     }
-    // nomi degli edifici e delle stanze
+    // nomi degli edifici e delle stanze (ricordati: i nomi delle figure non ci vanno sopra)
+    cartelli = [];
     for (const e of luogo.edifici) {
       if (!e.nome) continue;
       const X = e.x * t, Y = e.y * t, Wd = e.w * t, Hd = e.h * t, est = esterno();
@@ -766,6 +767,7 @@ const Mappa = (() => {
       const label = e.nome + (e.stato !== 'integro' ? ` (${e.stato})` : ''), tw = c.measureText(label).width;
       const lx = Math.max(2, Math.min(W - tw - 8, e.id === 'bancone' ? X + Wd - tw - 12 : X + Wd / 2 - tw / 2 - 4)), ly = est ? Y + Hd / 2 - 9 : Y + 3;
       c.fillStyle = 'rgba(20,17,15,.72)'; rr(c, lx, ly, tw + 8, 17, gusti.pixel ? 0 : 5); c.fill();
+      cartelli.push({ x: lx, y: ly, w: tw + 8, h: 17, nome: label });
       c.fillStyle = e.stato === 'integro' ? '#f3ead9' : '#ffb199'; c.fillText(label, lx + 4, ly + 12.5);
       if (chiome) chiome.getContext('2d').clearRect((lx - 3) * dpr, (ly - 2) * dpr, (tw + 14) * dpr, 21 * dpr); // le chiome non coprono i nomi dei luoghi
     }
@@ -813,7 +815,7 @@ const Mappa = (() => {
   // scritte sulla mappa: in pixel quando l'aspetto da videogioco è attivo
   const fontPixel = px => gusti.pixel ? `${Math.round(px * 1.32)}px 'Jersey 15', Inter, system-ui, sans-serif` : `600 ${px}px Inter, system-ui, sans-serif`;
   // nome sotto la figura: la prima parola, più il numero se ce n'è uno ("Goblin 2")
-  let targhe = [], figureFatte = [], passoDisegno = 0, segnalinoOra = null; // nomi e figure di questo fotogramma, con l'ordine in cui finiscono sul disegno
+  let cartelli = [], targhe = [], scritteStato = [], figureFatte = [], passoDisegno = 0, segnalinoOra = null; // nomi e figure di questo fotogramma, con l'ordine in cui finiscono sul disegno
   function etichetta(nome, bx, y, t, nemico, ignoto) {
     if (ignoto) nome = extra.vedeTutto ? `${String(nome || '').split(/\s+/)[0]}?` : '???'; // nome non ancora svelato: i giocatori vedono ???, il master un punto di domanda
     if (t < 12 || !nome) return;
@@ -828,7 +830,7 @@ const Mappa = (() => {
   }
   // i nomi si scrivono dopo tutte le figure: una figura davanti non copre più il nome di quella dietro
   // faccia di una figura (rettangolo intorno alla testa): un nome sopra la faccia di un'altra figura la nasconde
-  const testa = (f, t) => ({ x: f.x + t * 0.4, y: f.y + t * 0.45, w: t * 0.7, h: t * 0.7 });
+  const testa = (f, t) => ({ x: f.x + t * 0.45, y: f.y + t * 0.4, w: t * 0.65, h: t * 0.5 }); // misurata sui pixel della figura: la testa va da 0,40 a 0,90 caselle, il petto sotto non è la faccia
   const sopra = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   const copreFaccia = (r, t) => figureFatte.find(f => f.id !== r.id && sopra(r, testa(f, t)));
   function scriviTarghe(t) {
@@ -836,24 +838,31 @@ const Mappa = (() => {
     // figura subito davanti (una sotto l'altra): il nome di quella dietro va sopra la sua testa invece che sulla faccia dell'altra
     for (const r of targhe) {
       const mia = r.id && figureFatte.find(f => f.id === r.id);
-      if (!mia || !copreFaccia(r, t)) continue;
-      // sopra la testa, poi accanto alla faccia (destra o sinistra): in una colonna di figure sopra c'è già il nome di quella prima
-      const maxX = (luogo?.w || 1e4) * t - r.w, dentro = x => Math.max(0, Math.min(x, maxX));
-      const posti = [{ x: r.x, y: Math.max(0, mia.y + t * 0.3 - r.h) }, { x: dentro(mia.x + t * 1.15), y: mia.y + t * 0.55 }, { x: dentro(mia.x + t * 0.35 - r.w), y: mia.y + t * 0.55 }];
-      const buono = posti.map(p => ({ ...r, ...p })).find(p => !copreFaccia(p, t) && !targhe.some(o => o !== r && sopra(p, o)));
-      if (buono) { r.x = buono.x; r.y = buono.y; }
+      if (!mia || (!copreFaccia(r, t) && !cartelli.some(c => sopra(r, c)))) continue; // sulla faccia di un'altra figura o sul nome di una stanza
+      // posti vicini alla figura: sotto i piedi, sopra la testa, accanto alla faccia, spostati a destra o a sinistra; vince quello che copre meno facce, nomi e scritte degli altri, a parità il più vicino
+      const maxX = (luogo?.w || 1e4) * t - r.w, maxY = (luogo?.h || 1e4) * t - r.h, dentro = x => Math.max(0, Math.min(x, maxX));
+      const ys = [r.y, mia.y + t * 0.3 - r.h, mia.y + t * 0.55, r.y + r.h + 1].map(y => Math.max(0, Math.min(y, maxY)));
+      const xs = [r.x, mia.x + t * 1.15, mia.x + t * 0.35 - r.w, r.x - r.w * 0.8, r.x + r.w * 0.8].map(dentro);
+      const posti = ys.flatMap(y => xs.map(x => ({ ...r, x, y }))).sort((a, b) => Math.hypot(a.x - r.x, a.y - r.y) - Math.hypot(b.x - r.x, b.y - r.y));
+      const area = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+      const costo = p => figureFatte.reduce((s, f) => s + (f.id !== r.id ? area(p, testa(f, t)) : 0), 0) + targhe.reduce((s, o) => s + (o !== r ? area(p, o) : 0), 0) + cartelli.reduce((s, c) => s + area(p, c), 0);
+      const buono = posti.reduce((a, p) => costo(p) < costo(a) ? p : a, r);
+      r.x = buono.x; r.y = buono.y;
     }
     for (const r of targhe) {
       ctx.font = r.font; ctx.fillStyle = r.nemico ? 'rgba(70,14,12,.85)' : 'rgba(20,17,15,.78)'; rr(ctx, r.x, r.y, r.w, r.h, gusti.pixel ? 0 : 4); ctx.fill();
       ctx.fillStyle = '#f3ead9'; ctx.fillText(r.n, r.x + 4, r.y + r.h * 0.78); r.passo = ++passoDisegno;
     }
+    for (const r of targhe) if (r.stati) statoTag(r.stati, r.x + r.w / 2, r.y + r.h + 1, t, r);
   }
   // stati del personaggio scritti sotto il nome (avvelenato, prono...): non solo un colore
-  function statoTag(stati, bx, y, t) {
+  function statoTag(stati, bx, y, t, r) {
     const testoS = stati[0] + (stati.length > 1 ? ` +${stati.length - 1}` : '');
     ctx.font = fontPixel(Math.max(8, t * 0.26)); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
     const nw = ctx.measureText(testoS).width, hh = Math.max(10, t * 0.34);
+    if (targhe.some(o => o !== r && sopra({ x: bx - nw / 2 - 3, y, w: nw + 6, h: hh }, o))) y = Math.max(0, r.y - hh - 1); // sotto c'è il nome di un vicino: sopra il proprio nome
     ctx.fillStyle = 'rgba(88,40,120,.9)'; ctx.fillRect(bx - nw / 2 - 3, y, nw + 6, hh);
+    scritteStato.push({ x: bx - nw / 2 - 3, y, w: nw + 6, h: hh, nome: r.nome, passo: ++passoDisegno });
     ctx.fillStyle = '#f0e0ff'; ctx.fillText(testoS, bx - nw / 2, y + hh * 0.78);
   }
   // basetta a terra: tonda per amici e personaggi, a rombo per i nemici (forma diversa, non solo colore), anello dorato a chi tocca
@@ -954,7 +963,7 @@ const Mappa = (() => {
       if (nemico) barraNemico(id, s, bx, by - F * 0.84, t);
       if (turno) freccia(bx, by - F * (nemico && s.pf !== undefined ? 0.98 : 0.8), t);
       etichetta(s.nome, bx, by + ry + 2, t, nemico, s.ignoto);
-      if (cond.size && t >= 16) statoTag([...cond], bx, by + ry + 3 + Math.max(12, t * 0.42), t);
+      const mia = targhe[targhe.length - 1]; if (cond.size && t >= 16 && mia?.id === id) mia.stati = [...cond]; // scritta dello stato: va sotto il nome dove il nome finisce davvero (scriviTarghe)
       return;
     }
     if (['pg', 'alleato'].includes(s.tipo) && ritratto(id, s)) {
@@ -1113,7 +1122,7 @@ const Mappa = (() => {
   }
 
   function disegna(animando) {
-    targhe = []; figureFatte = []; passoDisegno = 0;
+    targhe = []; scritteStato = []; figureFatte = []; passoDisegno = 0;
     if (!ctx || !luogo) return;
     const t = tile;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(strato(), 0, 0);
@@ -1415,7 +1424,8 @@ const Mappa = (() => {
     }
     for (const [id, s] of Object.entries(segnalini)) if (['pg', 'alleato'].includes(s.tipo) && !ritratto(id, s)) { await new Promise(r => setTimeout(r, 300)); if (!ritratto(id, s)) prob.push(`segnalino senza figura: ${s.nome || id}`); }
     // nome coperto da una figura disegnata dopo (due figure una sopra l'altra)
-    for (const r of targhe) { const f = figureFatte.find(f => f.id !== r.id && f.passo > (r.passo || 0) && r.x < f.x + f.w && r.x + r.w > f.x && r.y < f.y + f.h && r.y + r.h > f.y); if (f) prob.push(`nome di ${r.nome} coperto dalla figura di ${f.nome}`); const g = copreFaccia(r, tile); if (g) prob.push(`nome di ${r.nome} copre la faccia di ${g.nome}`); }
+    for (const g of scritteStato) { const r = targhe.find(r => r.passo > g.passo && sopra(r, g)); if (r) prob.push(`stato di ${g.nome} coperto dal nome di ${r.nome}`); }
+    for (const r of targhe) { const f = figureFatte.find(f => f.id !== r.id && f.passo > (r.passo || 0) && r.x < f.x + f.w && r.x + r.w > f.x && r.y < f.y + f.h && r.y + r.h > f.y); if (f) prob.push(`nome di ${r.nome} coperto dalla figura di ${f.nome}`); const g = copreFaccia(r, tile); if (g) prob.push(`nome di ${r.nome} copre la faccia di ${g.nome}`); const k = cartelli.find(c => sopra(r, c)); if (k) prob.push(`nome di ${r.nome} copre la scritta «${k.nome}»`); }
     const n = (luogo.nome || '').toLowerCase();
     if (/ponte|viadott|guado|fiume|torrente/.test(n) && !luogo.celle.some(r => r.includes('~'))) prob.push(`il nome "${luogo.nome}" parla d'acqua o di un ponte ma sulla mappa non ce n'è`);
     if (/foresta|bosco|selva/.test(n) && luogo.tipo !== 'foresta') prob.push(`"${luogo.nome}" disegnato come ${luogo.tipo}`);
