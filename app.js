@@ -1,6 +1,9 @@
 /* Tavolo d'Avventura — app principale: ingresso, stanza online, scheda, dadi, mappa, diario, voce, rapporti, aggiornamenti */
-const VERSION = '4.9.6';
+const VERSION = '4.9.7';
 const CHANGELOG = [
+  { v: '4.9.7', data: '30/11/2026', voci: [
+    'Mappa: se il disegno di un mostro arriva vuoto o tutto bianco, il mostro non sparisce più (restavano solo basetta e barra): si vede il segnalino classico'
+  ] },
   { v: '4.9.6', data: '30/11/2026', voci: [
     'Mappa: un personaggio chiuso tra altri tre e il bordo aveva il nome sulla faccia di un compagno; ora il nome va nel posto più libero vicino a lui',
     'Mappa: i nomi delle figure non coprono più i nomi delle stanze e degli edifici (per esempio «Sala comune» sulla TV)',

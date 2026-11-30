@@ -801,6 +801,7 @@ const Mappa = (() => {
         k.putImageData(d, 0, 0);
         // ritaglio sulla figura
         let x0 = w, y0 = h, x1 = 0, y1 = 0; for (let i = 0; i < w * h; i++) if (p[i * 4 + 3]) { const x = i % w, y = (i / w) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        if (x1 - x0 < 3 || y1 - y0 < 3) return; // disegno tutto bianco o vuoto (immagine finta, servizio guasto): resta il segnalino classico invece di una figura invisibile
         const r = document.createElement('canvas'); r.width = Math.max(1, x1 - x0 + 1); r.height = Math.max(1, y1 - y0 + 1); r.getContext('2d').drawImage(c, -x0, -y0);
         m.pronto = r; disegna(); cambiato();
       };
@@ -1422,6 +1423,7 @@ const Mappa = (() => {
       }
       if (scure.length) prob.push(`${scure.length} caselle nere sul terreno all'aperto (${scure.slice(0, 6).join('; ')})`);
     }
+    for (const s of Object.values(segnalini)) if (s.tipo === 'nemico' && !s.animale) { const im = mostro(s); if (im && (im.width < 4 || im.height < 4)) prob.push(`nemico senza figura: ${s.nome}`); } // disegno vuoto: si vedrebbero solo basetta e barra
     for (const [id, s] of Object.entries(segnalini)) if (['pg', 'alleato'].includes(s.tipo) && !ritratto(id, s)) { await new Promise(r => setTimeout(r, 300)); if (!ritratto(id, s)) prob.push(`segnalino senza figura: ${s.nome || id}`); }
     // nome coperto da una figura disegnata dopo (due figure una sopra l'altra)
     for (const g of scritteStato) { const r = targhe.find(r => r.passo > g.passo && sopra(r, g)); if (r) prob.push(`stato di ${g.nome} coperto dal nome di ${r.nome}`); }
