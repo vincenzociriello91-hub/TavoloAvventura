@@ -171,7 +171,7 @@ function cartaGioco(gioca) {
   const g = S.st?.giocoTaverna, nomeDi = id => S.st.pg?.[id]?.nome || S.st.membri?.[id]?.nome || '?';
   if (!g) return gioca ? `<h3>Giochi di taverna</h3><form class="riga" id="formGioco" autocomplete="off"><select id="giocoTipo" aria-label="Gioco"><option value="dadi">Dadi: 2d6, vince il più alto</option><option value="carte">Carte: vince la più alta</option></select><input id="giocoPosta" type="number" min="1" max="100" value="5" inputmode="numeric" style="width:80px;flex:0 0 80px" aria-label="Posta in monete"><button>Apri il tavolo</button></form><p class="piccolo">Si gioca con le monete della scheda: chi vince prende tutto il piatto.</p>` : '';
   const dentro = g.giocatori.includes(S.io), mio = g.da === S.io || capo();
-  return `<h3>Tavolo di ${g.tipo}: posta ${g.posta} mo</h3><p class="piccolo">Giocano: ${g.giocatori.map(id => esc(nomeDi(id))).join(', ')} · nel piatto ${g.posta * g.giocatori.length} mo</p>
+  return `<h3>Tavolo di ${g.tipo}: posta ${g.posta} mo</h3><p class="piccolo">Giocano: ${g.giocatori.map(id => esc(nomeDi(id))).join(', ')} · nel piatto ${g.posta * g.giocatori.length} mo${g.giocatori.length < 2 ? ' · serve almeno un altro giocatore: aspetta che qualcuno tocchi «Gioco anch\'io»' : ''}</p>
     <div class="riga">${gioca && !dentro ? `<button type="button" data-gioco="entra">Gioco anch'io (${g.posta} mo)</button>` : ''}${mio ? `<button type="button" class="pieno" data-gioco="via" ${g.giocatori.length < 2 ? 'disabled' : ''}>${g.tipo === 'dadi' ? 'Tirate i dadi!' : 'Girate le carte!'}</button><button type="button" data-gioco="annulla">Chiudi il tavolo</button>` : ''}</div>`;
 }
 // casa del gruppo: si compra e si arreda col tesoro comune, ogni stanza dà un vantaggio

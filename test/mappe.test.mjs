@@ -20,6 +20,9 @@ for (const [id, avv] of Object.entries(server.AVVENTURE)) {
     for (const n of sc.incontro || []) ok(n.nome && n.numero > 0 && n.pf > 0 && n.ca > 0, `${id}/${sc.id}: nemico con numeri sbagliati`);
   }
 }
+// il nome comanda sul tipo proposto dall'IA quando dice chiaramente cos'è il posto ("Cimitero di Boscocupo" non è una grotta né un bosco)
+for (const [n, t, atteso] of [['Cimitero di Boscocupo', 'grotta', 'aperto'], ['Bosco dei Corvi', 'aperto', 'foresta'], ['Taverna del Drago', 'citta', 'taverna'], ['Lago Cieco', 'grotta', 'grotta'], ['Piazza di Pietrarossa', 'villaggio', 'villaggio'], ['Sala profonda della miniera', 'grotta', 'grotta'], ['Passo dei Corvi', undefined, 'aperto']])
+  ok(server.tipoDaNome(n, t) === atteso, `tipo di "${n}" (proposto ${t}): ${server.tipoDaNome?.(n, t)} invece di ${atteso}`);
 // anche i nomi che chiedono un disegno preciso (ponti, guadi): il disegno deve corrispondere al nome
 const CASI = [...TIPI.map(t => ['Prova ' + t, t]), ['Viadotto Spezzato', 'aperto'], ['Ponte del Re', 'aperto'], ['Guado del Mulino', 'aperto']];
 for (const [nomeL, tipo] of CASI) for (let seme = 1; seme <= 8; seme++) {
