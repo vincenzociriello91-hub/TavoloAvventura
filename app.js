@@ -1,6 +1,12 @@
 /* Tavolo d'Avventura — app principale: ingresso, stanza online, scheda, dadi, mappa, diario, voce, rapporti, aggiornamenti */
-const VERSION = '4.9.7';
+const VERSION = '4.9.8';
 const CHANGELOG = [
+  { v: '4.9.8', data: '01/12/2026', voci: [
+    'Mappe: un posto dal nome chiaro (cimitero, bosco, taverna...) si disegna come dice il nome anche se il master AI propone altro: "Cimitero di Boscocupo" non diventa più una grotta',
+    'Controllo delle mappe: "Boscocupo" dentro un nome non conta più come bosco',
+    'Giochi di taverna: con un solo giocatore si spiega perché "Tirate i dadi!" è spento',
+    'Esempi più corti nelle caselle "Vai a…", "Domanda sulle regole" e "Aggiungi oggetto": sul telefono non restano tagliati'
+  ] },
   { v: '4.9.7', data: '30/11/2026', voci: [
     'Mappa: se il disegno di un mostro arriva vuoto o tutto bianco, il mostro non sparisce più (restavano solo basetta e barra): si vede il segnalino classico'
   ] },

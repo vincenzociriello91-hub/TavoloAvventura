@@ -1430,7 +1430,7 @@ const Mappa = (() => {
     for (const r of targhe) { const f = figureFatte.find(f => f.id !== r.id && f.passo > (r.passo || 0) && r.x < f.x + f.w && r.x + r.w > f.x && r.y < f.y + f.h && r.y + r.h > f.y); if (f) prob.push(`nome di ${r.nome} coperto dalla figura di ${f.nome}`); const g = copreFaccia(r, tile); if (g) prob.push(`nome di ${r.nome} copre la faccia di ${g.nome}`); const k = cartelli.find(c => sopra(r, c)); if (k) prob.push(`nome di ${r.nome} copre la scritta «${k.nome}»`); }
     const n = (luogo.nome || '').toLowerCase();
     if (/ponte|viadott|guado|fiume|torrente/.test(n) && !luogo.celle.some(r => r.includes('~'))) prob.push(`il nome "${luogo.nome}" parla d'acqua o di un ponte ma sulla mappa non ce n'è`);
-    if (/foresta|bosco|selva/.test(n) && luogo.tipo !== 'foresta') prob.push(`"${luogo.nome}" disegnato come ${luogo.tipo}`);
+    if (/foresta|bosco|selva/.test(n.split(/\s+(?:di|del|dello|della|dei|degli|delle)\s+/)[0]) && luogo.tipo !== 'foresta') prob.push(`"${luogo.nome}" disegnato come ${luogo.tipo}`);
     return prob;
   }
   return { controllo, effettoTesto, effettoArea, sconfitto, attacco, colpo, cura, proiettile, scuoti, init, imposta, aggiornaSegnalini, adatta, disegna, setExtra, setAmbiente, ambienteSonoro, terreno3D, spriteOggetto, dati3D, azioneCasella, casa3D, figura: (id, s) => figura(id, s), mostro: s => mostro(s), grande: s => GRANDI.test(nomeMostro(s.nome)), nomeMostro, opzioni,
