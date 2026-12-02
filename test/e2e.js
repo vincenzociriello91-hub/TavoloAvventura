@@ -221,6 +221,7 @@ let ok = 0, ko = 0; const v = (c, n) => { c ? ok++ : ko++; console.log(c ? 'OK  
   v(await T.evaluate(() => !$('#ultimoTiro').textContent.trim() ? getComputedStyle($('#ultimoTiro')).display === 'none' : true), 'TV: niente "Tocca un dado per tirare"');
   await T.screenshot({ path: OUT + '/7-tv.png' });
   v(await T.evaluate(() => { renderScheda(); return S.st.membri[S.viewPg]?.ruolo === 'giocatore' && !/non ha ancora creato/.test(document.querySelector('#scheda').textContent); }), 'chi non gioca (spettatore, master) vede la scheda di un giocatore, non "X non ha ancora creato il personaggio"');
+  v(await T.evaluate(() => $('#formVai').hidden), 'lo spettatore non vede «Vai a…» e «Viaggio» (il server non glieli fa usare)');
 
   const pacc = await A.evaluate(async () => Report.cifra({ prova: 1 }));
   v(pacc.key && pacc.iv && pacc.data && pacc.app === 'TavoloAvventura', 'rapporto cifrato pronto');
@@ -415,6 +416,13 @@ let ok = 0, ko = 0; const v = (c, n) => { c ? ok++ : ko++; console.log(c ? 'OK  
     Mappa.aggiornaSegnalini(S.st.segnalini); return out.join(' | ');
   });
   v(!scritta, `nome di una figura che non copre il nome della stanza${scritta ? ': ' + scritta : ''}`);
+  // nomi di edifici vicini con la mappa intera sul telefono (giro delle schermate del 02/12/2026: «Gilda dei mercanti» sopra «Biblioteca»)
+  const scritte = [];
+  for (const nome of ['Porto delle Nebbie', 'Città di Valchiara']) {
+    await A.evaluate(n => invia({ t: 'vai', nome: n }), nome); await A.waitForFunction(n => S.st.luogo?.nome === n, nome, { timeout: 15000 });
+    scritte.push(...await A.evaluate(async () => { const w0 = parseFloat($('#mappa').style.width), out = []; for (const t of [9, 10, 11, 12, 14]) { Mappa.zoom(t / (parseFloat($('#mappa').style.width) / S.st.luogo.w)); await new Promise(r => setTimeout(r, 300)); out.push(...(await Mappa.controllo()).filter(x => /sopra la scritta/.test(x)).map(x => `${t}px ${x}`)); } Mappa.zoom(w0 / parseFloat($('#mappa').style.width)); return out; }));
+  }
+  v(!scritte.length, `nomi degli edifici vicini che non si coprono con le caselle piccole${scritte.length ? ': ' + scritte.slice(0, 3).join(' | ') : ''}`);
   await A.evaluate(n => invia({ t: 'vai', nome: n }), primaLuogo); await A.waitForFunction(n => S.st.luogo?.nome === n, primaLuogo, { timeout: 10000 });
   await A.screenshot({ path: OUT + '/viadotto.png' }).catch(() => {});
   // la vignetta degli avvisi non deve coprire il contenuto (nome del luogo, mappa) né essere enorme, e un fallimento è rosso

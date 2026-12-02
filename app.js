@@ -1,6 +1,10 @@
 /* Tavolo d'Avventura — app principale: ingresso, stanza online, scheda, dadi, mappa, diario, voce, rapporti, aggiornamenti */
-const VERSION = '4.9.9';
+const VERSION = '4.9.10';
 const CHANGELOG = [
+  { v: '4.9.10', data: '02/12/2026', voci: [
+    'Mappa intera sul telefono: i nomi di due edifici vicini non si sovrappongono più («Gilda dei mercanti» su «Biblioteca»); il controllo automatico delle mappe ora se ne accorge',
+    'Spettatori: non vedono più «Vai a…» e «Viaggio», che per loro non facevano niente'
+  ] },
   { v: '4.9.9', data: '02/12/2026', voci: [
     'Mappa intera sul telefono (caselle piccole): il nome di una figura non copre più il nome del bancone o della sala',
     'Master AI: può di nuovo fissare i fatti nascosti del mondo; il manuale non gli insegna più per errore che non può farlo'
