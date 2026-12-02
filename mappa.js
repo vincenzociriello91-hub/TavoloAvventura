@@ -765,7 +765,11 @@ const Mappa = (() => {
       c.font = fontPixel(Math.max(10, Math.min(13, t * 0.42)));
       // l'oste sta dietro il bancone verso sinistra (server: banco.x + 4): il nome del bancone va a destra per non finirgli sotto
       const label = e.nome + (e.stato !== 'integro' ? ` (${e.stato})` : ''), tw = c.measureText(label).width;
-      const lx = Math.max(2, Math.min(W - tw - 8, e.id === 'bancone' ? X + Wd - tw - 12 : X + Wd / 2 - tw / 2 - 4)), ly = est ? Y + Hd / 2 - 9 : Y + 3;
+      const lx = Math.max(2, Math.min(W - tw - 8, e.id === 'bancone' ? X + Wd - tw - 12 : X + Wd / 2 - tw / 2 - 4));
+      let ly = est ? Y + Hd / 2 - 9 : Y + 3;
+      // due edifici vicini con la mappa intera sul telefono: il secondo nome scende sotto il primo invece di coprirlo («Gilda dei mercanti» su «Biblioteca», 02/12/2026)
+      const urta = y => cartelli.some(o => lx < o.x + o.w && lx + tw + 8 > o.x && y < o.y + o.h && y + 17 > o.y);
+      if (urta(ly)) ly += [18, -18, 36, -36, 54, -54].find(d => ly + d >= 0 && !urta(ly + d)) ?? 18;
       c.fillStyle = 'rgba(20,17,15,.72)'; rr(c, lx, ly, tw + 8, 17, gusti.pixel ? 0 : 5); c.fill();
       cartelli.push({ x: lx, y: ly, w: tw + 8, h: 17, nome: label });
       c.fillStyle = e.stato === 'integro' ? '#f3ead9' : '#ffb199'; c.fillText(label, lx + 4, ly + 12.5);
@@ -1426,6 +1430,7 @@ const Mappa = (() => {
     }
     for (const s of Object.values(segnalini)) if (s.tipo === 'nemico' && !s.animale) { const im = mostro(s); if (im && (im.width < 4 || im.height < 4)) prob.push(`nemico senza figura: ${s.nome}`); } // disegno vuoto: si vedrebbero solo basetta e barra
     for (const [id, s] of Object.entries(segnalini)) if (['pg', 'alleato'].includes(s.tipo) && !ritratto(id, s)) { await new Promise(r => setTimeout(r, 300)); if (!ritratto(id, s)) prob.push(`segnalino senza figura: ${s.nome || id}`); }
+    cartelli.forEach((c, i) => { const o = cartelli.find((o, j) => j < i && sopra(c, o)); if (o) prob.push(`scritta «${c.nome}» sopra la scritta «${o.nome}»`); }); // nomi di edifici vicini
     // nome coperto da una figura disegnata dopo (due figure una sopra l'altra)
     for (const g of scritteStato) { const r = targhe.find(r => r.passo > g.passo && sopra(r, g)); if (r) prob.push(`stato di ${g.nome} coperto dal nome di ${r.nome}`); }
     for (const r of targhe) { const f = figureFatte.find(f => f.id !== r.id && f.passo > (r.passo || 0) && r.x < f.x + f.w && r.x + r.w > f.x && r.y < f.y + f.h && r.y + r.h > f.y); if (f) prob.push(`nome di ${r.nome} coperto dalla figura di ${f.nome}`); const g = copreFaccia(r, tile); if (g) prob.push(`nome di ${r.nome} copre la faccia di ${g.nome}`); const k = cartelli.find(c => sopra(r, c)); if (k) prob.push(`nome di ${r.nome} copre la scritta «${k.nome}»`); }

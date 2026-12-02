@@ -300,7 +300,7 @@ function renderTutto() {
   $('#dSegretoBox').hidden = !capo();
   $('#boxNarra').hidden = !(capo() && c.masterTipo === 'umano');
   $('#alMasterBox').hidden = !masterAI();
-  $('#formVai').hidden = !(capo() || masterAI());
+  $('#formVai').hidden = !(capo() || masterAI()) || me()?.ruolo === 'spettatore'; // il server non fa viaggiare gli spettatori
   $('#mappaVuotaSugg').textContent = masterAI() ? 'Il master AI vi porterà nel primo luogo appena iniziate a giocare: salutatelo o scrivete un luogo qui sopra.' : 'Il master sceglierà il primo luogo.';
   $('#optMaster').closest('label').hidden = !masterAI();
   $('#btnCombat').hidden = !capo(); $('#btnPulisciAree').hidden = !capo(); if ($('#schermoMaster').hidden === capo()) { $('#schermoMaster').hidden = !capo(); if (capo()) invia({ t: 'note_master' }); }
