@@ -398,11 +398,18 @@ let ok = 0, ko = 0; const v = (c, n) => { c ? ok++ : ko++; console.log(c ? 'OK  
   await A.evaluate(() => invia({ t: 'vai', nome: 'Taverna del Mulo Stanco' })); await A.waitForFunction(() => /Mulo Stanco/.test(S.st.luogo?.nome), null, { timeout: 10000 });
   const scritta = await A.evaluate(async () => {
     const l = S.st.luogo, cammina = (x, y) => '.,=_'.includes(l.celle[y]?.[x] || '#'), out = [];
-    for (const e of l.edifici.filter(e => e.nome)) {
-      for (let y = e.y - 1; y <= e.y; y++) for (let x = e.x; x < e.x + e.w; x++) {
-        if (!cammina(x, y)) continue;
-        Mappa.aggiornaSegnalini({ provaS: { tipo: 'png', nome: 'Gerlinda la sindaca', x, y } });
-        await new Promise(r => setTimeout(r, 300)); out.push(...(await Mappa.controllo()).filter(x => /scritta|copert|copre/.test(x)).map(p => `${x},${y} ${p}`));
+    // anche con le caselle piccole della mappa intera sul telefono (prova notturna del 02/12/2026: a 12-14 px «Gerlinda» copriva «Bancone»)
+    const w0 = parseFloat($('#mappa').style.width);
+    for (const t of [0, 12, 13, 14, 0]) {
+      if (out.length > 3) break;
+      if (!t && w0 !== parseFloat($('#mappa').style.width)) { Mappa.zoom(w0 / parseFloat($('#mappa').style.width)); break; } // di nuovo come prima, per le prove dopo
+      if (t) { Mappa.zoom(t / (parseFloat($('#mappa').style.width) / l.w)); await new Promise(r => setTimeout(r, 300)); }
+      for (const e of l.edifici.filter(e => e.nome)) {
+        for (let y = e.y - 1; y <= e.y; y++) for (let x = e.x; x < e.x + e.w; x++) {
+          if (!cammina(x, y)) continue;
+          Mappa.aggiornaSegnalini({ provaS: { tipo: 'png', nome: 'Gerlinda la sindaca', x, y } });
+          await new Promise(r => setTimeout(r, t ? 150 : 300)); out.push(...(await Mappa.controllo()).filter(x => /scritta|copert|copre/.test(x)).map(p => `${t ? t + 'px ' : ''}${x},${y} ${p}`));
+        }
       }
     }
     Mappa.aggiornaSegnalini(S.st.segnalini); return out.join(' | ');

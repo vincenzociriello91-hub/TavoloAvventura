@@ -69,5 +69,13 @@ ok(!vede(prova, vista, 1, 1, 5, 1), 'la vista passa attraverso un muro');
 ok(vede(prova, vista, 1, 0, 5, 0), 'la vista è bloccata senza muri');
 ok(percorso(prova, { x: 1, y: 1 }, { x: 5, y: 1 })?.length === 4, 'il percorso non gira intorno al muro');
 
+// ogni evento che il server sa applicare è nell'elenco dei tipi permessi al master (prova notturna del 02/12/2026: "fatto" mancava e il manuale insegnava 54 volte al master a non usarlo)
+{
+  const src = (await import('node:fs')).readFileSync(new URL('../../rapporti-vincenzo/src/tavolo.js', import.meta.url), 'utf8'), corpo = src.slice(src.indexOf('async applicaEvento('));
+  for (const [, tipo] of corpo.slice(0, corpo.search(/\n  async (?!applicaEvento)\w+\(/)).matchAll(/case '([a-z_]+)'/g)) ok(server.TIPI_EVENTO.includes(tipo), `evento "${tipo}" applicato dal server ma non permesso al master`);
+  ok(server.lezioneSbagliata?.('Usa solo i tipi di evento dell\'elenco: "fatto" non esiste.') && server.lezioneSbagliata('Usa solo i tipi di evento dell\'elenco: " png_ricordo" non esiste.'), 'il manuale continua a dire al master che "fatto" non esiste');
+  ok(!server.lezioneSbagliata?.('Usa solo i tipi di evento dell\'elenco: "inventato" non esiste.'), 'la lezione su un tipo davvero sconosciuto deve restare');
+}
+
 console.log(`${prove} controlli, ${errori.length} errori`);
 if (errori.length) { console.log(errori.slice(0, 30).join('\n')); process.exit(1); }
