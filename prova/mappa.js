@@ -842,8 +842,9 @@ const Mappa = (() => {
       if (!mia || (!copreFaccia(r, t) && !cartelli.some(c => sopra(r, c)))) continue; // sulla faccia di un'altra figura o sul nome di una stanza
       // posti vicini alla figura: sotto i piedi, sopra la testa, accanto alla faccia, spostati a destra o a sinistra; vince quello che copre meno facce, nomi e scritte degli altri, a parità il più vicino
       const maxX = (luogo?.w || 1e4) * t - r.w, maxY = (luogo?.h || 1e4) * t - r.h, dentro = x => Math.max(0, Math.min(x, maxX));
-      const ys = [r.y, mia.y + t * 0.3 - r.h, mia.y + t * 0.55, r.y + r.h + 1].map(y => Math.max(0, Math.min(y, maxY)));
-      const xs = [r.x, mia.x + t * 1.15, mia.x + t * 0.35 - r.w, r.x - r.w * 0.8, r.x + r.w * 0.8].map(dentro);
+      // caselle piccole (mappa intera sul telefono): il nome della stanza può essere vicino sia sotto che sopra, servono anche posti un po' più lontani
+      const ys = [r.y, mia.y + t * 0.3 - r.h, mia.y + t * 0.55, r.y + r.h + 1, r.y + 2 * (r.h + 1), mia.y + t * 0.3 - 2 * r.h - 1].map(y => Math.max(0, Math.min(y, maxY)));
+      const xs = [r.x, mia.x + t * 1.15, mia.x + t * 0.35 - r.w, r.x - r.w * 0.8, r.x + r.w * 0.8, r.x - r.w * 1.3, r.x + r.w * 1.3].map(dentro);
       const posti = ys.flatMap(y => xs.map(x => ({ ...r, x, y }))).sort((a, b) => Math.hypot(a.x - r.x, a.y - r.y) - Math.hypot(b.x - r.x, b.y - r.y));
       const area = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
       const costo = p => figureFatte.reduce((s, f) => s + (f.id !== r.id ? area(p, testa(f, t)) : 0), 0) + targhe.reduce((s, o) => s + (o !== r ? area(p, o) : 0), 0) + cartelli.reduce((s, c) => s + area(p, c), 0);

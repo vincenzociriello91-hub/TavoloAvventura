@@ -1,6 +1,10 @@
 /* Tavolo d'Avventura — app principale: ingresso, stanza online, scheda, dadi, mappa, diario, voce, rapporti, aggiornamenti */
-const VERSION = '4.9.8';
+const VERSION = '4.9.9';
 const CHANGELOG = [
+  { v: '4.9.9', data: '02/12/2026', voci: [
+    'Mappa intera sul telefono (caselle piccole): il nome di una figura non copre più il nome del bancone o della sala',
+    'Master AI: può di nuovo fissare i fatti nascosti del mondo; il manuale non gli insegna più per errore che non può farlo'
+  ] },
   { v: '4.9.8', data: '01/12/2026', voci: [
     'Mappe: un posto dal nome chiaro (cimitero, bosco, taverna...) si disegna come dice il nome anche se il master AI propone altro: "Cimitero di Boscocupo" non diventa più una grotta',
     'Controllo delle mappe: "Boscocupo" dentro un nome non conta più come bosco',
