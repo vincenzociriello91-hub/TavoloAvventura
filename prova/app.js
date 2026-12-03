@@ -1,6 +1,10 @@
 /* Tavolo d'Avventura — app principale: ingresso, stanza online, scheda, dadi, mappa, diario, voce, rapporti, aggiornamenti */
-const VERSION = '4.9.10';
+const VERSION = '4.9.11';
 const CHANGELOG = [
+  { v: '4.9.11', data: '03/12/2026', voci: [
+    'Mappa intera sul telefono: quando sopra e sotto non c\'è posto, il nome di un edificio si sposta anche di lato invece di coprire quello vicino («Bottega dell\'alchimista» su «Magazzino del porto»)',
+    'Statistiche: «Lanciatore instancabile» arriva da 10 dadi tirati in su, non più per un dado solo'
+  ] },
   { v: '4.9.10', data: '02/12/2026', voci: [
     'Mappa intera sul telefono: i nomi di due edifici vicini non si sovrappongono più («Gilda dei mercanti» su «Biblioteca»); il controllo automatico delle mappe ora se ne accorge',
     'Spettatori: non vedono più «Vai a…» e «Viaggio», che per loro non facevano niente'
