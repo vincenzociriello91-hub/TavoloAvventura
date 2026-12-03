@@ -94,6 +94,8 @@ v(st && Object.values(st.s).some(o => o.tiri >= 1) && Object.values(st.s).some(o
 v(st?.trofei.some(t => t.titolo === 'Muro vivente'), 'trofei della serata');
 const { trofei } = await import('../../rapporti-vincenzo/src/tavolo-dati.js');
 v(trofei({ a: { tiri: 1, critici: 1, cure: 1 } }, { a: 'Aldo' }).every(t => !/^1 \S+i\b/.test(t.motivo)), 'trofei: "1 dado tirato", non "1 dadi tirati"');
+// «Lanciatore instancabile» per un dado solo sembrava una presa in giro (giro delle schermate del 03/12/2026)
+v(!trofei({ a: { tiri: 1 } }, { a: 'Aldo' }).length && trofei({ a: { tiri: 12, critici: 1 } }, { a: 'Aldo' }).length === 2, 'trofei: «Lanciatore instancabile» solo con tanti dadi, un critico basta per «Mano d\'oro»');
 // avventura pronta in una campagna nuova, in solitaria
 const codice2 = 'AVV' + Math.random().toString(36).slice(2, 7).toUpperCase();
 const C = (() => { const ws = new WebSocket(`ws://localhost:8787/tavolo/${codice2}/ws`, { origin: 'http://localhost:8765' }); const coda = [], attese = []; ws.on('message', d => { const m = JSON.parse(d); const i = attese.findIndex(a => a.f(m)); if (i >= 0) { attese[i].r(m); attese.splice(i, 1); } else coda.push(m); }); const aspetta = (f, ms = 8000) => new Promise((r, j) => { const i = coda.findIndex(f); if (i >= 0) return r(coda.splice(i, 1)[0]); const a = { f, r }; attese.push(a); setTimeout(() => { const k = attese.indexOf(a); if (k >= 0) { attese.splice(k, 1); j(new Error('timeout')); } }, ms); }); return { ws, aspetta, pronto: new Promise(r => ws.on('open', r)), invia: o => ws.send(JSON.stringify(o)), coda }; })();

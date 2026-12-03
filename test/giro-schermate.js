@@ -44,7 +44,11 @@ const errori = [], foto = [];
   await A.waitForTimeout(1500); await vista(A, 'vScheda'); await scatta(A, 'scheda-con-negozio-tesoro');
   // 8. diario
   await A.evaluate(() => invia({ t: 'chat', testo: 'Entriamo nella taverna', alMaster: true })); await A.waitForTimeout(8000);
-  await vista(A, 'vDiario'); await scatta(A, 'diario');
+  await vista(A, 'vDiario');
+  // l'illustrazione nel diario si carica solo quando si vede (lazy): portarla in vista e controllare che arrivi davvero, non un riquadro scuro
+  const ill = await A.evaluate(async () => { const li = document.querySelector('#diario li.illustrazione-ev'); if (!li) return 'nessuna'; li.scrollIntoView(); for (let i = 0; i < 60; i++) { const im = li.querySelector('img'); if (!im) return 'errore'; if (im.classList.contains('pronta')) return im.naturalWidth > 16 ? 'ok' : 'vuota'; await new Promise(r => setTimeout(r, 500)); } return 'lenta'; });
+  if (!['ok', 'nessuna'].includes(ill)) errori.push('illustrazione nel diario: ' + ill);
+  await A.evaluate(() => scrollTo(0, 0)); await scatta(A, 'diario');
   // 9. altro + finestre
   await vista(A, 'vAltro'); await scatta(A, 'altro');
   await A.evaluate(() => document.querySelectorAll('.piegabile.chiusa > .testa-piega').forEach(h => h.click())); await scatta(A, 'altro-tutto-aperto');

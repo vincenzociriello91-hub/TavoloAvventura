@@ -765,11 +765,19 @@ const Mappa = (() => {
       c.font = fontPixel(Math.max(10, Math.min(13, t * 0.42)));
       // l'oste sta dietro il bancone verso sinistra (server: banco.x + 4): il nome del bancone va a destra per non finirgli sotto
       const label = e.nome + (e.stato !== 'integro' ? ` (${e.stato})` : ''), tw = c.measureText(label).width;
-      const lx = Math.max(2, Math.min(W - tw - 8, e.id === 'bancone' ? X + Wd - tw - 12 : X + Wd / 2 - tw / 2 - 4));
-      let ly = est ? Y + Hd / 2 - 9 : Y + 3;
-      // due edifici vicini con la mappa intera sul telefono: il secondo nome scende sotto il primo invece di coprirlo («Gilda dei mercanti» su «Biblioteca», 02/12/2026)
-      const urta = y => cartelli.some(o => lx < o.x + o.w && lx + tw + 8 > o.x && y < o.y + o.h && y + 17 > o.y);
-      if (urta(ly)) ly += [18, -18, 36, -36, 54, -54].find(d => ly + d >= 0 && !urta(ly + d)) ?? 18;
+      const fx = x => Math.max(2, Math.min(W - tw - 8, x)), fy = y => Math.max(0, Math.min(H - 17, y));
+      let lx = fx(e.id === 'bancone' ? X + Wd - tw - 12 : X + Wd / 2 - tw / 2 - 4), ly = fy(est ? Y + Hd / 2 - 9 : Y + 3);
+      // due edifici vicini con la mappa intera sul telefono: il secondo nome si sposta sopra, sotto o di lato invece di coprire il primo
+      // («Gilda dei mercanti» su «Biblioteca» 02/12; «Bottega dell'alchimista» su «Magazzino del porto» 03/12: solo su e giù non bastava)
+      const urto = (x, y) => cartelli.reduce((s, o) => s + Math.max(0, Math.min(x + tw + 8, o.x + o.w) - Math.max(x, o.x)) * Math.max(0, Math.min(y + 17, o.y + o.h) - Math.max(y, o.y)), 0);
+      if (urto(lx, ly)) {
+        let best = null;
+        for (const dy of [0, 18, -18, 36, -36, 54, -54, 72, -72, 90, -90]) for (const dx of [0, -(tw / 2 + 4), tw / 2 + 4, -(tw + 8), tw + 8]) {
+          const x = fx(lx + dx), y = fy(ly + dy), u = urto(x, y), d = Math.abs(dx) / 3 + Math.abs(dy);
+          if (!best || u < best.u || (u === best.u && d < best.d)) best = { x, y, u, d };
+        }
+        lx = best.x; ly = best.y;
+      }
       c.fillStyle = 'rgba(20,17,15,.72)'; rr(c, lx, ly, tw + 8, 17, gusti.pixel ? 0 : 5); c.fill();
       cartelli.push({ x: lx, y: ly, w: tw + 8, h: 17, nome: label });
       c.fillStyle = e.stato === 'integro' ? '#f3ead9' : '#ffb199'; c.fillText(label, lx + 4, ly + 12.5);
