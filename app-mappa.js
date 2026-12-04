@@ -23,7 +23,8 @@ Mappa.init($('#mappa'), {
   onLampo: () => Suoni.effetto('tuono'),
   urlMostro: n => S.st?.mostri?.[n] ? urlMedia('img', S.st.mostri[n]) : null,
   onCambio: () => { if (S.m3) S.m3.aggiorna(Mappa.dati3D()); },
-  altezzaMax: () => largo() || document.body.classList.contains('tv') ? window.innerHeight - 200 : 9999,
+  // TV: non si scorre, la mappa sta tutta sotto il riquadro del master
+  altezzaMax: () => document.body.classList.contains('tv') ? Math.max(240, window.innerHeight - ($('#mappaBox')?.getBoundingClientRect().top || 200) - 16) : largo() ? window.innerHeight - 200 : 9999,
   onEdificio: async ed => {
     const puoEntrare = (capo() || masterAI()) && !['dungeon', 'grotta', 'taverna', 'interno'].includes(S.st.luogo?.tipo) && ed.stato !== 'distrutto' && !/pozzo|torre|radura|ponte|viadotto|guado/i.test(ed.nome);
     if (me()?.ruolo !== 'master') { // lo stato degli edifici lo cambia solo il master (AI con gli eventi, umano da qui)
@@ -39,6 +40,8 @@ Mappa.init($('#mappa'), {
     if (k >= 0 && k < stati.length && stati[k] !== ed.stato) invia({ t: 'modifica_luogo', edificio: ed.id, stato: stati[k] });
   }
 });
+// TV: il riquadro del master cresce col testo e spinge giù la mappa, che si rimpicciolisce per restare tutta nello schermo
+if (window.ResizeObserver) new ResizeObserver(() => { if (document.body.classList.contains('tv') && S.st?.luogo) Mappa.zoom('tutta'); }).observe($('#narrazione'));
 function renderMappa() {
   const l = S.st?.luogo;
   $('#mappaVuota').hidden = !!l;

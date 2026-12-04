@@ -220,6 +220,9 @@ let ok = 0, ko = 0; const v = (c, n) => { c ? ok++ : ko++; console.log(c ? 'OK  
   // il televisore non si tocca: niente invito a toccare i dadi
   v(await T.evaluate(() => !$('#ultimoTiro').textContent.trim() ? getComputedStyle($('#ultimoTiro')).display === 'none' : true), 'TV: niente "Tocca un dado per tirare"');
   await T.screenshot({ path: OUT + '/7-tv.png' });
+  // il televisore non si scorre: tutta la parte scoperta della mappa sta nello schermo, sotto il riquadro del master (giro del 04/12/2026: personaggi tagliati in fondo alla taverna)
+  const tvFondo = await T.evaluate(async () => { Mappa.imposta({ ...S.st.luogo, id: S.st.luogo.id + '-tv' }, S.st.segnalini, S.st.membri); await new Promise(r => setTimeout(r, 300)); const c = $('#mappa').getBoundingClientRect(); Mappa.imposta(S.st.luogo, S.st.segnalini, S.st.membri); return { fondo: Math.round(c.bottom), schermo: innerHeight }; });
+  v(tvFondo.fondo <= tvFondo.schermo, `TV: la mappa intera sta nello schermo (${tvFondo.fondo} su ${tvFondo.schermo} px)`);
   v(await T.evaluate(() => { renderScheda(); return S.st.membri[S.viewPg]?.ruolo === 'giocatore' && !/non ha ancora creato/.test(document.querySelector('#scheda').textContent); }), 'chi non gioca (spettatore, master) vede la scheda di un giocatore, non "X non ha ancora creato il personaggio"');
   v(await T.evaluate(() => $('#formVai').hidden), 'lo spettatore non vede «Vai a…» e «Viaggio» (il server non glieli fa usare)');
 
@@ -393,6 +396,26 @@ let ok = 0, ko = 0; const v = (c, n) => { c ? ok++ : ko++; console.log(c ? 'OK  
     await new Promise(r => setTimeout(r, 2500)); const p = (await Mappa.controllo()).filter(x => /copert|copre/.test(x)); S.st.pg = salva; Mappa.aggiornaSegnalini(S.st.segnalini); return p.join(' | ');
   });
   v(!stato, `scritta dello stato (avvelenato) leggibile accanto a un altro personaggio${stato ? ': ' + stato : ''}`);
+  // gruppo di quattro sul bordo sinistro, avvelenato nella prima colonna: la scritta viola era tagliata («velenato») e copriva il nome di Aldo (partita bot del 04/12/2026)
+  const bordo = await A.evaluate(async () => {
+    const l = S.st.luogo, sg = JSON.parse(JSON.stringify(S.st.segnalini)), occ = new Set(Object.values(sg).filter(o => o.tipo !== 'pg').map(o => o.x + ',' + o.y)), libera = (x, y) => '.,=_'.includes(l.celle[y]?.[x] || '#') && !occ.has(x + ',' + y);
+    const base = Object.values(S.st.pg).find(p => p.nome); if (!base) return 'manca una scheda';
+    const box = $('#mappaBox'), w = box.style.width; box.style.width = '380px'; Mappa.imposta(l, S.st.segnalini, S.st.membri); // telefono: caselle piccole come nella partita
+    const out = []; let prove = 0;
+    for (let y = 1; y < l.h - 2; y++) {
+      if (![0, 1, 2].every(x => libera(x, y)) || !libera(0, y + 1)) continue;
+      prove++;
+      const salva = S.st.pg; S.st.pg = { ...salva, pA: { ...base, nome: 'Aldo il Saldo', condizioni: [] }, pB: { ...base, nome: 'Bruna Lunaverde', condizioni: [] }, pC: { ...base, nome: 'Ciro Mezzapinta', condizioni: ['avvelenato'] }, pD: { ...base, nome: 'Dora Fiordaliso', condizioni: [] } };
+      const s2 = { ...sg }; for (const id of Object.keys(s2)) if (s2[id].tipo === 'pg') delete s2[id];
+      Object.assign(s2, { pC: { tipo: 'pg', nome: 'Ciro Mezzapinta', x: 0, y }, pA: { tipo: 'pg', nome: 'Aldo il Saldo', x: 1, y }, pB: { tipo: 'pg', nome: 'Bruna Lunaverde', x: 2, y }, pD: { tipo: 'pg', nome: 'Dora Fiordaliso', x: 0, y: y + 1 } });
+      Mappa.aggiornaSegnalini(s2); await new Promise(r => setTimeout(r, prove === 1 ? 2500 : 300));
+      out.push(...(await Mappa.controllo()).filter(x => /stato di/.test(x)).map(x => `riga ${y}: ${x}`)); S.st.pg = salva;
+      if (prove >= 4) break;
+    }
+    box.style.width = w; Mappa.imposta(l, S.st.segnalini, S.st.membri); Mappa.aggiornaSegnalini(S.st.segnalini);
+    return prove ? out.join(' | ') : '';
+  });
+  v(!bordo, `scritta dello stato sul bordo della mappa intera e senza coprire nomi${bordo ? ': ' + bordo : ''}`);
   v(!chiusa, `figura chiusa tra tre figure e il bordo con il nome che non copre facce${chiusa ? ': ' + chiusa : ''}`);
   // figura dentro una stanza proprio sotto il nome della stanza (TV del 30/11/2026: «Gerlinda» copriva «Sala comune»)
   const primaLuogo = await A.evaluate(() => S.st.luogo.nome);
