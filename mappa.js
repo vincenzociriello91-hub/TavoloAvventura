@@ -873,11 +873,16 @@ const Mappa = (() => {
   function statoTag(stati, bx, y, t, r) {
     const testoS = stati[0] + (stati.length > 1 ? ` +${stati.length - 1}` : '');
     ctx.font = fontPixel(Math.max(8, t * 0.26)); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
-    const nw = ctx.measureText(testoS).width, hh = Math.max(10, t * 0.34);
-    if (targhe.some(o => o !== r && sopra({ x: bx - nw / 2 - 3, y, w: nw + 6, h: hh }, o))) y = Math.max(0, r.y - hh - 1); // sotto c'è il nome di un vicino: sopra il proprio nome
-    ctx.fillStyle = 'rgba(88,40,120,.9)'; ctx.fillRect(bx - nw / 2 - 3, y, nw + 6, hh);
-    scritteStato.push({ x: bx - nw / 2 - 3, y, w: nw + 6, h: hh, nome: r.nome, passo: ++passoDisegno });
-    ctx.fillStyle = '#f0e0ff'; ctx.fillText(testoS, bx - nw / 2, y + hh * 0.78);
+    const nw = ctx.measureText(testoS).width, hh = Math.max(10, t * 0.34), w = nw + 6;
+    // dentro la mappa (figura sul bordo: niente «velenato»); sotto il nome, sopra, o accanto: vince il posto che copre meno nomi e stati degli altri
+    const dentro = x => Math.max(0, Math.min(x, (luogo?.w || 1e4) * t - w)), suY = Math.max(0, r.y - hh - 1);
+    const posti = [{ x: dentro(bx - w / 2), y }, { x: dentro(bx - w / 2), y: suY }, { x: dentro(r.x + r.w + 1), y: r.y }, { x: dentro(r.x - w - 1), y: r.y }, { x: dentro(r.x), y: y + hh + 1 }];
+    const area = (a, b) => Math.max(0, Math.min(a.x + w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + hh, b.y + b.h) - Math.max(a.y, b.y));
+    const costo = p => targhe.reduce((s, o) => s + area(p, o), 0) + scritteStato.reduce((s, o) => s + area(p, o), 0);
+    const p = posti.reduce((a, b) => costo(b) < costo(a) ? b : a);
+    ctx.fillStyle = 'rgba(88,40,120,.9)'; ctx.fillRect(p.x, p.y, w, hh);
+    scritteStato.push({ x: p.x, y: p.y, w, h: hh, nome: r.nome, passo: ++passoDisegno });
+    ctx.fillStyle = '#f0e0ff'; ctx.fillText(testoS, p.x + 3, p.y + hh * 0.78);
   }
   // basetta a terra: tonda per amici e personaggi, a rombo per i nemici (forma diversa, non solo colore), anello dorato a chi tocca
   function basetta(bx, by, rx, ry, t, col, o = {}) {
@@ -1441,6 +1446,8 @@ const Mappa = (() => {
     cartelli.forEach((c, i) => { const o = cartelli.find((o, j) => j < i && sopra(c, o)); if (o) prob.push(`scritta «${c.nome}» sopra la scritta «${o.nome}»`); }); // nomi di edifici vicini
     // nome coperto da una figura disegnata dopo (due figure una sopra l'altra)
     for (const g of scritteStato) { const r = targhe.find(r => r.passo > g.passo && sopra(r, g)); if (r) prob.push(`stato di ${g.nome} coperto dal nome di ${r.nome}`); }
+    // scritta viola dello stato: dentro la mappa e mai sopra il nome di un altro (partita bot del 04/12/2026: «velenato» tagliato al bordo, nome di Aldo sparito sotto)
+    for (const g of scritteStato) { if (g.x < 0 || g.x + g.w > luogo.w * tile + 0.5) prob.push(`stato di ${g.nome} tagliato al bordo della mappa`); const r = targhe.find(r => r.nome !== g.nome && r.passo < g.passo && sopra(r, g)); if (r) prob.push(`stato di ${g.nome} copre il nome di ${r.nome}`); }
     for (const r of targhe) { const f = figureFatte.find(f => f.id !== r.id && f.passo > (r.passo || 0) && r.x < f.x + f.w && r.x + r.w > f.x && r.y < f.y + f.h && r.y + r.h > f.y); if (f) prob.push(`nome di ${r.nome} coperto dalla figura di ${f.nome}`); const g = copreFaccia(r, tile); if (g) prob.push(`nome di ${r.nome} copre la faccia di ${g.nome}`); const k = cartelli.find(c => sopra(r, c)); if (k) prob.push(`nome di ${r.nome} copre la scritta «${k.nome}»`); }
     const n = (luogo.nome || '').toLowerCase();
     if (/ponte|viadott|guado|fiume|torrente/.test(n) && !luogo.celle.some(r => r.includes('~'))) prob.push(`il nome "${luogo.nome}" parla d'acqua o di un ponte ma sulla mappa non ce n'è`);
