@@ -96,6 +96,16 @@ const { trofei } = await import('../../rapporti-vincenzo/src/tavolo-dati.js');
 v(trofei({ a: { tiri: 1, critici: 1, cure: 1 } }, { a: 'Aldo' }).every(t => !/^1 \S+i\b/.test(t.motivo)), 'trofei: "1 dado tirato", non "1 dadi tirati"');
 // «Lanciatore instancabile» per un dado solo sembrava una presa in giro (giro delle schermate del 03/12/2026)
 v(!trofei({ a: { tiri: 1 } }, { a: 'Aldo' }).length && trofei({ a: { tiri: 12, critici: 1 } }, { a: 'Aldo' }).length === 2, 'trofei: «Lanciatore instancabile» solo con tanti dadi, un critico basta per «Mano d\'oro»');
+// un turno del master non deve durare più del tempo massimo anche se i modelli rispondono piano (partita bot del 05/12/2026: 93 s, il turno è andato perso)
+{
+  const http = await import('node:http');
+  const lento = http.createServer((req, res) => { let c = ''; req.on('data', d => c += d); req.on('end', () => { if (/thinkingConfig/.test(c)) setTimeout(() => { res.writeHead(400); res.end('{}'); }, 4900); }); }); // 400 dopo quasi 5 s, poi nessuna risposta
+  await new Promise(r => lento.listen(8798, r));
+  const { chiamaGemini } = await import('../../rapporti-vincenzo/src/tavolo-ai.js');
+  const t0 = Date.now(); const r = await chiamaGemini({ GEMINI_KEY: 'x', GEMINI_BASE: 'http://localhost:8798' }, { contents: [] }, false, 5000); const durata = Date.now() - t0;
+  lento.closeAllConnections(); lento.close();
+  v(!r.ok && durata < 21500, `master lento: dopo il tempo massimo (20 s) si passa alle battute di riserva (${Math.round(durata / 1000)} s)`);
+}
 // avventura pronta in una campagna nuova, in solitaria
 const codice2 = 'AVV' + Math.random().toString(36).slice(2, 7).toUpperCase();
 const C = (() => { const ws = new WebSocket(`ws://localhost:8787/tavolo/${codice2}/ws`, { origin: 'http://localhost:8765' }); const coda = [], attese = []; ws.on('message', d => { const m = JSON.parse(d); const i = attese.findIndex(a => a.f(m)); if (i >= 0) { attese[i].r(m); attese.splice(i, 1); } else coda.push(m); }); const aspetta = (f, ms = 8000) => new Promise((r, j) => { const i = coda.findIndex(f); if (i >= 0) return r(coda.splice(i, 1)[0]); const a = { f, r }; attese.push(a); setTimeout(() => { const k = attese.indexOf(a); if (k >= 0) { attese.splice(k, 1); j(new Error('timeout')); } }, ms); }); return { ws, aspetta, pronto: new Promise(r => ws.on('open', r)), invia: o => ws.send(JSON.stringify(o)), coda }; })();

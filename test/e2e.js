@@ -223,6 +223,9 @@ let ok = 0, ko = 0; const v = (c, n) => { c ? ok++ : ko++; console.log(c ? 'OK  
   // il televisore non si scorre: tutta la parte scoperta della mappa sta nello schermo, sotto il riquadro del master (giro del 04/12/2026: personaggi tagliati in fondo alla taverna)
   const tvFondo = await T.evaluate(async () => { Mappa.imposta({ ...S.st.luogo, id: S.st.luogo.id + '-tv' }, S.st.segnalini, S.st.membri); await new Promise(r => setTimeout(r, 300)); const c = $('#mappa').getBoundingClientRect(); Mappa.imposta(S.st.luogo, S.st.segnalini, S.st.membri); return { fondo: Math.round(c.bottom), schermo: innerHeight }; });
   v(tvFondo.fondo <= tvFondo.schermo, `TV: la mappa intera sta nello schermo (${tvFondo.fondo} su ${tvFondo.schermo} px)`);
+  // i sottotitoli grandi della TV non coprono la mappa (giro del 05/12/2026: coprivano i personaggi in fondo alla taverna)
+  const tvSott = await T.evaluate(async () => { mostraSottotitoli('Mentre il gruppo entra nella sala, Tobia vi indica un tavolo defilato dove una minatrice si stringe la spalla ferita.', 4000); await new Promise(r => setTimeout(r, 100)); const s = $('#sottotitoli').getBoundingClientRect(), m = $('#mappa').getBoundingClientRect(); mostraSottotitoli(''); return { visti: s.height > 0, sopra: s.left < m.right && s.right > m.left && s.top < m.bottom && s.bottom > m.top, dentro: s.right <= innerWidth && s.bottom <= innerHeight }; });
+  v(tvSott.visti && !tvSott.sopra && tvSott.dentro, `TV: i sottotitoli non coprono la mappa (${JSON.stringify(tvSott)})`);
   v(await T.evaluate(() => { renderScheda(); return S.st.membri[S.viewPg]?.ruolo === 'giocatore' && !/non ha ancora creato/.test(document.querySelector('#scheda').textContent); }), 'chi non gioca (spettatore, master) vede la scheda di un giocatore, non "X non ha ancora creato il personaggio"');
   v(await T.evaluate(() => $('#formVai').hidden), 'lo spettatore non vede «Vai a…» e «Viaggio» (il server non glieli fa usare)');
 

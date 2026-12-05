@@ -1,6 +1,10 @@
 /* Tavolo d'Avventura — app principale: ingresso, stanza online, scheda, dadi, mappa, diario, voce, rapporti, aggiornamenti */
-const VERSION = '4.9.12';
+const VERSION = '4.9.13';
 const CHANGELOG = [
+  { v: '4.9.13', data: '05/12/2026', voci: [
+    'TV: i sottotitoli grandi del master stanno nella colonna dei dadi e non coprono più i personaggi in fondo alla mappa',
+    'Master AI: se i modelli rispondono piano, dopo poco più di un minuto parte una battuta di riserva invece di lasciare il tavolo ad aspettare'
+  ] },
   { v: '4.9.12', data: '04/12/2026', voci: [
     'Mappa: la scritta viola dello stato (avvelenato…) resta dentro la mappa anche per chi sta sul bordo e non copre più il nome di un compagno',
     'TV: la mappa intera sta tutta nello schermo sotto il riquadro del master, anche quando il testo è lungo'
