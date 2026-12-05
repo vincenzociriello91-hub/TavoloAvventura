@@ -168,7 +168,7 @@ details[open] > summary::after { content: '▾'; }
 .diario li.narrazione-ev p { margin: 2px 0 0; font-style: italic; }
 #sottotitoli { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(92vw, 900px); z-index: 55; pointer-events: none;
   background: rgba(12,9,7,.86); color: #fff6e0; border-radius: 14px; padding: 12px 18px; font-size: clamp(18px, 2.6vw, 30px); line-height: 1.35; text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
-body.tv #sottotitoli { font-size: 40px; bottom: 40px; }
+body.tv #sottotitoli { font-size: 30px; bottom: 24px; left: auto; right: 12px; width: 380px; transform: none; text-align: left; } /* nella colonna dei dadi: sulla mappa coprivano i personaggi */
 .stat-tab { border-collapse: collapse; width: 100%; font-size: 14px; } .stat-tab th, .stat-tab td { padding: 4px 8px; border-bottom: 1px solid #3a2e22; text-align: center; } .stat-tab td:first-child { text-align: left; }
 .dadi3d { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 60; display: none; }
 .icona-ogg { display: inline-flex; vertical-align: middle; margin-right: 6px; cursor: grab; touch-action: none; }
